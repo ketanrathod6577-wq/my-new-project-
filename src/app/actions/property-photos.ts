@@ -31,13 +31,19 @@ export async function uploadPropertyPhoto(propertyId: string, formData: FormData
 
   if (uploadError) redirect(`/owner/properties/${propertyId}?error=${encodeURIComponent(uploadError.message)}`);
 
-  const { data: publicUrl } = supabase.storage
-    .from("property-photos")
-    .getPublicUrl(storagePath);
+  const { count } = await supabase
+    .from("property_images")
+    .select("id", { count: "exact", head: true })
+    .eq("property_id", propertyId);
 
   const { error: photoError } = await supabase
-    .from("property_photos")
-    .insert({ property_id: propertyId, storage_path: storagePath, public_url: publicUrl.publicUrl, position: 0 });
+    .from("property_images")
+    .insert({
+      property_id: propertyId,
+      storage_path: storagePath,
+      alt_text: `Photo for ${propertyId}`,
+      position: count ?? 0,
+    });
 
   if (photoError) {
     await supabase.storage.from("property-photos").remove([storagePath]);
