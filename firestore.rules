@@ -1,0 +1,43 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function signedIn() { return request.auth != null; }
+    function isAdmin() { return signedIn() && get(/databases/$(database)/documents/profiles/$(request.auth.uid)).data.role == 'admin'; }
+    function isOwner() { return signedIn() && get(/databases/$(database)/documents/profiles/$(request.auth.uid)).data.role in ['owner', 'admin']; }
+
+    match /profiles/{uid} {
+      allow read: if signedIn() && (uid == request.auth.uid || isAdmin());
+      allow create: if signedIn() && uid == request.auth.uid
+                    && request.resource.data.role in ['student', 'owner']
+                    && request.resource.data.role != 'admin';
+      allow update: if signedIn() && uid == request.auth.uid
+                    && request.resource.data.role == resource.data.role
+                    && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['fullName','phone','college','city','updatedAt']);
+      allow update: if isAdmin();
+      allow delete: if isAdmin();
+    }
+
+    match /properties/{propertyId} {
+      allow read: if resource.data.status == 'approved' || (signedIn() && (resource.data.ownerId == request.auth.uid || isAdmin()));
+      allow create: if isOwner() && request.resource.data.ownerId == request.auth.uid && request.resource.data.status == 'pending';
+      allow update: if signedIn() && ((resource.data.ownerId == request.auth.uid && request.resource.data.status == resource.data.status) || isAdmin());
+      allow delete: if isAdmin();
+    }
+
+    match /propertyImages/{imageId} {
+      allow read: if true;
+      allow create, update, delete: if signedIn() && get(/databases/$(database)/documents/properties/$(request.resource.data.propertyId)).data.ownerId == request.auth.uid;
+    }
+
+    match /savedProperties/{studentId}/properties/{propertyId} {
+      allow read, create, delete: if signedIn() && studentId == request.auth.uid;
+    }
+
+    match /enquiries/{enquiryId} {
+      allow create: if signedIn() && request.resource.data.studentId == request.auth.uid;
+      allow read: if signedIn() && (resource.data.studentId == request.auth.uid || isAdmin() || isOwner());
+      allow update: if signedIn() && (isAdmin() || isOwner());
+      allow delete: if isAdmin();
+    }
+  }
+}
