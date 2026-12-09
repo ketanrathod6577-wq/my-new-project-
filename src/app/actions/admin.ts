@@ -19,24 +19,18 @@ async function requireAdmin(supabase: any) {
 export async function reviewProperty(propertyId: string, status: "approved" | "rejected") {
   const supabase = await createSupabaseServerClient();
   if (!supabase) redirect("/sign-in");
-  const admin = await requireAdmin(supabase);
+  await requireAdmin(supabase);
 
-  const { error } = await supabase
-    .from("properties")
-    .update({ status })
-    .eq("id", propertyId);
+  if (!propertyId || !["approved", "rejected"].includes(status)) {
+    redirect("/admin?error=" + encodeURIComponent("Invalid listing review request."));
+  }
+
+  const { error } = await supabase.rpc("review_property", {
+    p_property_id: propertyId,
+    p_status: status,
+  });
 
   if (error) redirect(`/admin?error=${encodeURIComponent(error.message)}`);
-
-  await supabase
-    .from("verification_requests")
-    .update({
-      status,
-      reviewed_by: admin.id,
-      reviewed_at: new Date().toISOString(),
-    })
-    .eq("property_id", propertyId)
-    .eq("status", "pending");
 
   revalidatePath("/admin");
   revalidatePath("/owner");
