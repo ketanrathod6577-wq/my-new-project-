@@ -35,8 +35,8 @@ export default async function EditPropertyPage({ params, searchParams }: { param
         {query.error && <p role="alert" className="mt-5 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">{query.error}</p>}
         {query.notice && <p role="status" className="mt-5 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-700">{query.notice}</p>}
         <form action={updateProperty.bind(null, id)} className="mt-8 grid gap-5 rounded-2xl border border-slate-200 bg-white p-6">
-          <label className="text-sm font-semibold">Property name<input name="name" required defaultValue={property.name} className="mt-2 h-12 w-full rounded-xl border border-slate-200 px-3"/></label>
-          <label className="text-sm font-semibold">Monthly rent (₹)<input name="monthlyRent" type="number" required min="1" defaultValue={property.monthly_rent} className="mt-2 h-12 w-full rounded-xl border border-slate-200 px-3"/></label>
+          <label className="text-sm font-semibold">Property name<input name="name" required maxLength={120} defaultValue={property.name} className="mt-2 h-12 w-full rounded-xl border border-slate-200 px-3"/></label>
+          <label className="text-sm font-semibold">Monthly rent (₹)<input name="monthlyRent" type="number" required min="1" step="1" defaultValue={property.monthly_rent} className="mt-2 h-12 w-full rounded-xl border border-slate-200 px-3"/></label>
           <label className="text-sm font-semibold">Description<textarea name="description" rows={6} maxLength={5000} defaultValue={property.description ?? ""} className="mt-2 w-full rounded-xl border border-slate-200 px-3 py-3"/></label>
           <p className="text-xs text-slate-500">Saving changes returns this listing to pending review. Current status: <strong className="capitalize">{property.status}</strong></p>
           <button type="submit" className="h-12 rounded-xl bg-blue-700 text-sm font-semibold text-white">Save and resubmit</button>
@@ -47,8 +47,7 @@ export default async function EditPropertyPage({ params, searchParams }: { param
             <div className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-3">
               {photos.map((photo) => (
                 <div key={photo.id} className="aspect-[1.4] overflow-hidden rounded-xl bg-slate-100">
-                  {/* Storage paths are resolved through the existing property-image API. */}
-                  <img src={`/api/property-image?path=${encodeURIComponent(photo.storage_path)}`} alt={photo.alt_text ?? property.name} className="size-full object-cover"/>
+                  <img src={`/api/property-image?path=${encodeURIComponent(photo.storage_path)}`} alt={photo.alt_text || property.name} className="size-full object-cover"/>
                 </div>
               ))}
             </div>

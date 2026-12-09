@@ -35,7 +35,6 @@ export async function uploadPropertyPhoto(propertyId: string, formData: FormData
     .from("property_images")
     .select("id", { count: "exact", head: true })
     .eq("property_id", propertyId);
-
   if (countError) {
     await supabase.storage.from("property-images").remove([storagePath]);
     redirect(`/owner/properties/${propertyId}?error=${encodeURIComponent(countError.message)}`);
@@ -43,13 +42,7 @@ export async function uploadPropertyPhoto(propertyId: string, formData: FormData
 
   const { error: photoError } = await supabase
     .from("property_images")
-    .insert({
-      property_id: propertyId,
-      storage_path: storagePath,
-      alt_text: `Photo of ${property.name}`,
-      position: count ?? 0,
-    });
-
+    .insert({ property_id: propertyId, storage_path: storagePath, alt_text: `Photo of ${property.name}`, position: count ?? 0 });
   if (photoError) {
     await supabase.storage.from("property-images").remove([storagePath]);
     redirect(`/owner/properties/${propertyId}?error=${encodeURIComponent(photoError.message)}`);

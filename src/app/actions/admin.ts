@@ -7,13 +7,8 @@ import { createSupabaseServerClient } from "@/lib/supabase/server";
 async function requireAdmin(supabase: any) {
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) redirect("/sign-in?next=/admin");
-  const { data: profile } = await supabase
-    .from("profiles")
-    .select("role")
-    .eq("id", user.id)
-    .maybeSingle();
+  const { data: profile } = await supabase.from("profiles").select("role").eq("id", user.id).maybeSingle();
   if (profile?.role !== "admin") redirect("/dashboard");
-  return user;
 }
 
 export async function reviewProperty(propertyId: string, status: "approved" | "rejected") {
@@ -25,11 +20,7 @@ export async function reviewProperty(propertyId: string, status: "approved" | "r
     redirect("/admin?error=" + encodeURIComponent("Invalid listing review request."));
   }
 
-  const { error } = await supabase.rpc("review_property", {
-    p_property_id: propertyId,
-    p_status: status,
-  });
-
+  const { error } = await supabase.rpc("review_property", { p_property_id: propertyId, p_status: status });
   if (error) redirect(`/admin?error=${encodeURIComponent(error.message)}`);
 
   revalidatePath("/admin");
