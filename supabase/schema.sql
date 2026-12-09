@@ -32,6 +32,8 @@ create table public.properties (
   city text not null,
   state text not null,
   postal_code text,
+  nearby_colleges text[] not null default '{}',
+  available_from date,
   latitude double precision,
   longitude double precision,
   cover_image_url text,
@@ -104,19 +106,18 @@ create table public.verification_requests (
 create index properties_search_idx on public.properties (city, accommodation_type, monthly_rent) where status = 'approved';
 create index properties_owner_idx on public.properties (owner_id, created_at desc);
 create index properties_status_idx on public.properties (status, created_at desc);
+create index properties_nearby_colleges_idx on public.properties using gin (nearby_colleges);
 create index property_images_property_idx on public.property_images (property_id, position);
 create index enquiries_property_idx on public.enquiries (property_id, created_at desc);
 create index enquiries_student_idx on public.enquiries (student_id, created_at desc);
 create index reviews_property_idx on public.reviews (property_id, created_at desc);
 create index verification_status_idx on public.verification_requests (status, created_at);
 
--- Restrict privileged role checks to the database. SECURITY DEFINER avoids RLS recursion.
 create or replace function public.is_admin()
 returns boolean language sql stable security definer set search_path = '' as $$
   select exists (select 1 from public.profiles where id = (select auth.uid()) and role = 'admin'::public.user_role);
 $$;
 
--- Create every new account as a student. Promotion to owner/admin is an explicit trusted workflow.
 create or replace function public.handle_new_user()
 returns trigger language plpgsql security definer set search_path = '' as $$
 begin
@@ -190,8 +191,6 @@ create policy "Owners and admins can view verification requests" on public.verif
 create policy "Owners can request verification for their listings" on public.verification_requests for insert to authenticated with check (owner_id = (select auth.uid()) and status = 'pending' and exists (select 1 from public.properties p where p.id = property_id and p.owner_id = (select auth.uid())));
 create policy "Admins review verification requests" on public.verification_requests for update to authenticated using (public.is_admin()) with check (public.is_admin());
 
--- Storage bucket for listing photos. Keep it public for approved listing images only;
--- upload authorization checks that the first folder is the authenticated user's UUID.
 insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
 values ('property-images', 'property-images', true, 5242880, array['image/jpeg','image/png','image/webp'])
 on conflict (id) do nothing;
